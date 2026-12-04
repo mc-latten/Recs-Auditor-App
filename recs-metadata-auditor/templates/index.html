@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Recs Metadata Auditor</title>
+    <link rel="stylesheet" href="/static/styles.css" />
+  </head>
+  <body>
+    <main class="page">
+      <header class="hero">
+        <p class="eyebrow">Adobe Recommendations</p>
+        <h1>Recs Metadata Auditor</h1>
+        <p class="lede">
+          Upload an Adobe Recommendations catalog CSV to flag metadata issues before localization.
+          Choose an audit profile below: <strong>General EN</strong>,
+          <strong>General (All languages)</strong>,
+          <strong>Product pages (All languages)</strong> (no topic-tag checks),
+          or <strong>Certifications (All languages)</strong>.
+        </p>
+      </header>
+
+      <section class="panel rules-panel">
+        <div class="rules-header">
+          <h2>What this audit checks</h2>
+          <p id="active-profile-label" class="active-profile-label">General EN (Primary requirements)</p>
+        </div>
+        <div id="profile-tabs" class="profile-tabs" role="tablist" aria-label="Audit profile">
+          <button type="button" class="profile-tab active" data-profile="general_en" role="tab" aria-selected="true">
+            General EN
+          </button>
+          <button type="button" class="profile-tab" data-profile="general_all_langs" role="tab" aria-selected="false">
+            General (All languages)
+          </button>
+          <button type="button" class="profile-tab" data-profile="product_pages_all_langs" role="tab" aria-selected="false">
+            Product pages (All languages)
+          </button>
+          <button type="button" class="profile-tab" data-profile="cert_all_langs" role="tab" aria-selected="false">
+            Certifications (All languages)
+          </button>
+        </div>
+        <div class="table-wrap">
+          <table class="rules-table">
+            <thead>
+              <tr>
+                <th>Area</th>
+                <th>Rule</th>
+                <th>Severity</th>
+              </tr>
+            </thead>
+            <tbody id="rules-table-body"></tbody>
+          </table>
+        </div>
+        <p class="rules-note">
+          Message language checks in multi-language profiles use heuristics for localization
+          review. Export annotated CSV or Excel after an audit; flagged fields get background
+          color in Excel.
+        </p>
+      </section>
+
+      <section class="panel upload-panel">
+        <form id="audit-form">
+          <label class="dropzone" id="dropzone" for="csv-file">
+            <input id="csv-file" name="file" type="file" accept=".csv,text/csv" />
+            <span class="dropzone-title" id="dropzone-title">Drop a CSV here or click to browse</span>
+            <span class="dropzone-subtitle" id="dropzone-subtitle">Expected columns include <code>id</code>, <code>name</code>, <code>message</code>, <code>language</code>, taxonomy columns, and <code>category</code> or <code>recommendationsGroup</code>.</span>
+          </label>
+          <div id="file-info" class="file-info hidden" aria-live="polite">
+            <div class="file-info-main">
+              <span class="file-info-label">Selected file</span>
+              <strong id="file-name"></strong>
+            </div>
+            <span id="file-meta" class="file-meta"></span>
+            <button type="button" id="clear-file-button" class="secondary-button file-clear-button">Remove file</button>
+          </div>
+          <button type="submit" id="audit-button" disabled>Run audit</button>
+        </form>
+        <p id="status-message" class="status-message" aria-live="polite"></p>
+      </section>
+
+      <section id="summary-section" class="panel hidden">
+        <div class="summary-grid">
+          <div class="summary-card">
+            <span class="summary-label">Rows</span>
+            <strong id="summary-rows">0</strong>
+          </div>
+          <div class="summary-card">
+            <span class="summary-label">Rows with issues</span>
+            <strong id="summary-flagged">0</strong>
+          </div>
+          <div class="summary-card">
+            <span class="summary-label">Total issues</span>
+            <strong id="summary-issues">0</strong>
+          </div>
+          <div class="summary-card">
+            <span class="summary-label">Errors</span>
+            <strong id="summary-errors">0</strong>
+          </div>
+          <div class="summary-card">
+            <span class="summary-label">Warnings</span>
+            <strong id="summary-warnings">0</strong>
+          </div>
+        </div>
+        <div class="actions">
+          <button id="download-csv-button" type="button">Download annotated CSV</button>
+          <button id="download-xlsx-button" type="button" class="secondary-button">Download annotated Excel</button>
+        </div>
+        <p id="export-note" class="export-note">
+          CSV keeps original columns unchanged and adds audit columns grouped by field area:
+          title, description, product taxonomy, and topic taxonomy. The full
+          <code>audit_issues</code> summary is the last column. Filter in Google Sheets on
+          <code>audit_severities</code> or any non-empty field-group column. Excel applies
+          background color to flagged cells.
+        </p>
+      </section>
+
+      <section id="filters-section" class="panel hidden">
+        <div class="filter-group">
+          <span class="filter-label">Severity</span>
+          <div id="severity-chips" class="chip-row">
+            <button type="button" class="chip active" data-severity="">All</button>
+            <button type="button" class="chip chip-error" data-severity="error">Errors</button>
+            <button type="button" class="chip chip-warning" data-severity="warning">Warnings</button>
+          </div>
+        </div>
+        <div class="filter-group">
+          <span class="filter-label">Issue type</span>
+          <div id="rule-chips" class="chip-row"></div>
+        </div>
+        <label class="search-filter">
+          Search
+          <input id="search-filter" type="search" placeholder="Row ID, field, or message" />
+        </label>
+      </section>
+
+      <section id="results-section" class="panel hidden">
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr>
+                <th>Severity</th>
+                <th>Rule</th>
+                <th>Row ID</th>
+                <th>Language</th>
+                <th>Flagged field</th>
+                <th>Flagged value</th>
+                <th>Issue</th>
+              </tr>
+            </thead>
+            <tbody id="results-body"></tbody>
+          </table>
+        </div>
+      </section>
+
+      <footer class="page-footer">
+        Secondary content-type requirements (training, e-books, webinars) coming in future audit tabs.
+      </footer>
+    </main>
+
+    <script src="/static/app.js"></script>
+  </body>
+</html>
